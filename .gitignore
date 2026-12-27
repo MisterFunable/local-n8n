@@ -6,7 +6,8 @@
 
 # Backups
 backups/
-n8n_data_*.tar.gz
+*.tar.gz
+*.tar.gz.part
 
 # Editors/IDE
 .idea/

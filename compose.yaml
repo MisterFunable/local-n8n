@@ -25,7 +25,7 @@ services:
       - ./local-files:/files
 
   ngrok:
-    image: ngrok/ngrok:latest
+    image: ngrok/ngrok:3.39.17-alpine
     restart: always
     command:
       - "http"

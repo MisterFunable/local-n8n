@@ -38,7 +38,7 @@ open http://127.0.0.1:5678
 After changing `.env`, run `make restart`. The tunnel's request log is at http://127.0.0.1:4040.
 
 ## Updating n8n
-The version is pinned in `compose.yaml`. Back up first, then change the version and update:
+The n8n and ngrok versions are pinned in `compose.yaml`. Back up first, then change the versions and update:
 ```bash
 make down
 make backup
@@ -68,6 +68,8 @@ make backup
 make restore FILE=n8n_data_YYYY-mm-dd_HHMMSS.tar.gz
 ```
 
+Both stop with a message while n8n is running. A backup holds your encryption key and saved credentials, so anyone with the file can read them: it is readable only by you and ignored by git, but keep it off shared drives.
+
 ## Environment and config
 - `GENERIC_TIMEZONE` sets the container timezone (used by Cron and scheduling).
 - `SUBDOMAIN` and `DOMAIN_NAME` form the public address, which `N8N_HOST`, `WEBHOOK_URL` and the tunnel use.
@@ -77,6 +79,13 @@ Traefik example (optional): If you have a domain and a real server, fill out `DO
 ```bash
 docker compose -f compose.yaml.bkp --env-file .env up -d
 ```
+
+## Before you open the tunnel
+The tunnel puts the whole n8n sign-in page on the internet, not only the webhooks.
+- Create the owner account at http://127.0.0.1:5678 right after the first `make up`. Until you do, anyone who finds the address can create it.
+- Use a long password and turn on two-factor sign-in under **Settings > Personal**.
+- Give webhooks that change something an authentication method in the Webhook node.
+- Run `make down` when you do not need the tunnel.
 
 ## Troubleshooting
 - Webhooks return 404 or don’t trigger: make sure `SUBDOMAIN` and `DOMAIN_NAME` match your ngrok domain, and check the tunnel with `make logs`.

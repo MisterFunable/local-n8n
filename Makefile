@@ -8,7 +8,7 @@ PROJECT_NAME ?= n8n-compose
 
 export COMPOSE_PROJECT_NAME := $(PROJECT_NAME)
 
-.PHONY: up down restart logs ps pull update backup restore shell copy
+.PHONY: up down restart logs ps pull update backup restore check-stopped shell copy
 
 up:
 	$(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) up -d
@@ -34,21 +34,31 @@ update: pull up
 VOLUME_NAME := $(COMPOSE_PROJECT_NAME)_n8n_data
 BACKUP_FILE ?= n8n_data_$(shell date +%Y-%m-%d_%H%M%S).tar.gz
 
-backup:
-	docker run --rm \
-		-v $(VOLUME_NAME):/data:ro \
-		-v $$(pwd):/backup \
-		busybox sh -c "cd /data && tar czf /backup/$(BACKUP_FILE) ."
+# Copying the database while n8n writes to it can give a broken backup, and
+# restoring under a running n8n corrupts it, so both want n8n stopped.
+check-stopped:
+	@if [ -n "$$($(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) ps -q --status running n8n)" ]; then \
+		echo "n8n is running. Stop it with 'make down' first."; exit 1; \
+	fi
+
+# The archive holds the encryption key next to the saved credentials, so only
+# the current user may read it.
+backup: check-stopped
+	@umask 077 && docker run --rm -v $(VOLUME_NAME):/data:ro busybox tar czf - -C /data . > "$(BACKUP_FILE).part" \
+		&& mv "$(BACKUP_FILE).part" "$(BACKUP_FILE)" \
+		|| { echo "Backup failed. $(BACKUP_FILE).part is incomplete."; exit 1; }
 	@echo "Backup written to $(BACKUP_FILE)"
+	@echo "It holds your n8n encryption key and credentials: keep it private."
 
-restore:
+# The archive is read in full before the current data is removed
+restore: check-stopped
 	@if [ -z "$(FILE)" ]; then echo "Usage: make restore FILE=path/to/backup.tar.gz"; exit 1; fi
-	docker run --rm \
-		-v $(VOLUME_NAME):/data \
-		-v $$(pwd):/backup \
-		busybox sh -c "rm -rf /data/* && tar xzf /backup/$(FILE) -C /data"
+	@if ! tar tzf "$(FILE)" >/dev/null 2>&1; then \
+		echo "$(FILE) is missing or is not a complete backup. Nothing was changed."; exit 1; \
+	fi
+	docker run --rm -i -v $(VOLUME_NAME):/data busybox \
+		sh -c "find /data -mindepth 1 -delete && tar xzf - -C /data" < "$(FILE)"
 	@echo "Restore completed from $(FILE)"
-
 
 # Open an interactive shell inside the n8n container
 shell:
@@ -66,5 +76,3 @@ copy:
 		echo "n8n container not running. Start it with 'make up' first."; exit 1; \
 	fi; \
 	docker cp $(SRC) $$CID:$(DEST)
-
-
