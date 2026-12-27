@@ -17,7 +17,7 @@ down:
 	$(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) down
 
 restart:
-	$(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) restart
+	$(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) up -d --force-recreate
 
 logs:
 	$(COMPOSE) -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV) logs -f --tail=200

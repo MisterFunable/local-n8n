@@ -1,6 +1,6 @@
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:1.121.3-arm64
+    image: docker.n8n.io/n8nio/n8n:1.123.112
     restart: always
     ports:
       - "127.0.0.1:5678:5678"
@@ -29,11 +29,12 @@ services:
     restart: always
     command:
       - "http"
+      - "--url=https://${SUBDOMAIN}.${DOMAIN_NAME}"
       - "http://n8n:5678"
     environment:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     ports:
-      - 4040:4040
+      - "127.0.0.1:4040:4040"
     depends_on:
       - n8n
 
